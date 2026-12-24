@@ -225,8 +225,8 @@ async function main() {
     const b = browser();
     const r = await b.get('/login?error=' + encodeURIComponent('<b>Call 555-0100 for help</b>'));
     assert(!/555-0100/.test(r.text));
-    const ok = await b.get('/login?error=' + encodeURIComponent('Invalid username or password.'));
-    assert(/Invalid username or password\./.test(ok.text));
+    const ok = await b.get('/login?error=' + encodeURIComponent('Invalid username, email or password.'));
+    assert(/Invalid username, email or password\./.test(ok.text));
   });
 
   console.log('signing in');
@@ -266,6 +266,22 @@ async function main() {
     const u = addUser();
     const r = await browser().post('/login', { username: u.uname.toUpperCase(), password: 'correct horse' });
     assert.strictEqual(r.location, '/home');
+  });
+  await check('the email address signs in too, but a username that matches wins', async () => {
+    const u = addUser();
+    const b = browser();
+    assert.strictEqual((await b.post('/login', { username: u.email.toUpperCase(), password: 'correct horse' })).location, '/home');
+    assert((await b.get('/myAccount')).text.includes(u.uname));
+    // someone whose username is another account's email (older accounts can be) still gets their own account
+    const squatter = addUser('other password', { uname: u.email });
+    assert.strictEqual((await browser().post('/login', { username: u.email, password: 'other password' })).location, '/home');
+    assert((await browser().post('/login', { username: u.email, password: 'correct horse' })).location.startsWith('/login/?error='));
+    assert.strictEqual(squatter.uname, u.email);
+  });
+  await check('a new username cannot be someone else\'s email address', async () => {
+    const u = addUser();
+    const r = await browser().post('/register', { fname: 'A', lname: 'B', username: u.email, email: 'fresh@example.com', password: 'a long password 1', password2: 'a long password 1' });
+    assert(/Username is already in use/.test(r.text + decodeURIComponent(r.location || '')));
   });
   await check('after signing in you go back to the page you came from, but only on this site', async () => {
     const u = addUser();

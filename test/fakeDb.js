@@ -39,6 +39,11 @@ function create() {
     if (state.failOn && is(state.failOn)) { throw new Error('fakeDb: failing on purpose'); }
 
     // ---- users ----
+    if (is('SELECT * FROM User WHERE uname = ? OR email = ? ORDER BY (uname = ?) DESC LIMIT 1')) {
+      const found = state.users.filter((u) => lower(u.uname) === lower(p[0]) || lower(u.email) === lower(p[1]));
+      return rows(found.sort((a, b) => (lower(b.uname) === lower(p[2])) - (lower(a.uname) === lower(p[2]))).slice(0, 1));
+    }
+    if (is('SELECT uname FROM User WHERE uname = ? OR email = ?')) { return rows(state.users.filter((u) => lower(u.uname) === lower(p[0]) || lower(u.email) === lower(p[1]))); }
     if (is('SELECT * FROM User WHERE uname = ?')) { return rows(state.users.filter((u) => lower(u.uname) === lower(p[0]))); }
     if (is('SELECT uname FROM User WHERE email = ? AND uname <> ?')) { return rows(state.users.filter((u) => lower(u.email) === lower(p[0]) && u.uname !== p[1])); }
     if (is('SELECT uname FROM User WHERE email = ?')) { return rows(state.users.filter((u) => lower(u.email) === lower(p[0]))); }

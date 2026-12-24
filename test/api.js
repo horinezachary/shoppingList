@@ -173,6 +173,16 @@ async function main() {
     assert.deepStrictEqual(a.body, b.body);
     assert.strictEqual(a.body.error.code, 'invalid_credentials');
   });
+  await check('the email address signs in too, and the answer names the real username', async () => {
+    const h = harness();
+    await h.addUser('zed');
+    const r = await h.call('post', '/auth/login', { body: { username: 'ZED@example.com', password: 'password123' } });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.body.user.username, 'zed');
+    const taken = await h.call('post', '/auth/register', { body: { firstName: 'A', lastName: 'B', username: 'zed@example.com', email: 'fresh@example.com', password: 'a long password 1' } });
+    assert.strictEqual(taken.status, 409);
+    assert.strictEqual(taken.body.error.code, 'username_taken');
+  });
   await check('missing fields are a 400', async () => {
     const h = harness();
     assert.strictEqual((await h.call('post', '/auth/login', { body: { username: 'zed' } })).status, 400);
