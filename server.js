@@ -36,7 +36,7 @@ const SHARE_VIEW = "VIEW";
 const QUERY_ONLY = false;
 const EXECUTE = true;
 
-const LOGIN_ERROR = 'Invalid username or password.';
+const LOGIN_ERROR = 'Invalid username, email or password.';
 
 var path = require('path');
 var express = require('express');
@@ -398,7 +398,9 @@ app.post('/login', route(async function(req, res) {
     res.redirect(loginErrorUrl(req, LOGIN_LIMITED));
     return;
   }
-  let [user] = await con.asyncQuery('SELECT * FROM User WHERE uname = ?', [uname]);
+  // The username box also takes the account's email address. A username match
+  // wins, so nobody can capture a username's sign-in by setting it as their email.
+  let [user] = await con.asyncQuery('SELECT * FROM User WHERE uname = ? OR email = ? ORDER BY (uname = ?) DESC LIMIT 1', [uname, uname, uname]);
   var found = !!user && user.length > 0;
   // An unknown username takes as long to answer as a wrong password.
   var result = await passwords.verify(password, found ? user[0].password : null);
@@ -441,7 +443,8 @@ app.post('/register', route(async function(req, res) {
   var pass1 = asString(req.body.password);
   var pass2 = asString(req.body.password2);
   let [emailIn] = await con.asyncQuery('SELECT uname FROM User WHERE email = ?', [email]);
-  let [users] = await con.asyncQuery('SELECT uname FROM User WHERE uname = ?', [uname]);
+  // a username may not be someone's email address: either signs that person in
+  let [users] = await con.asyncQuery('SELECT uname FROM User WHERE uname = ? OR email = ?', [uname, uname]);
   var error = null;
   if (!uname || !email || !pass1) {
     error = 'Username, email and password are required.';

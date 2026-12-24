@@ -50,7 +50,7 @@ paths:
               type: object
               required: [username, password]
               properties:
-                username: { type: string }
+                username: { type: string, description: The username, or the account's email address. }
                 password: { type: string }
                 deviceName: { type: string, maxLength: 100, example: Lori's iPhone }
       responses:
